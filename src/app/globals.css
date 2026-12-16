@@ -197,3 +197,11 @@ a{color:inherit;text-decoration:none}
 .ml-profit-config input{width:100%;min-width:0;padding:8px 9px;border:1px solid var(--line);background:#0b100d;color:#f0f5ec;font:inherit;font-size:10px}
 .ml-profit-config input:focus{outline:none;border-color:var(--lime)}
 @media(max-width:620px){.ml-profit-config{grid-template-columns:1fr}}
+
+.ml-analytics-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ml-analytics-grid>div strong{font-size:17px;overflow-wrap:anywhere}
+.ml-insights-list{display:grid;gap:8px}
+.ml-insights-list article{padding:12px;border:1px solid var(--line);background:#101712}
+.ml-insights-list strong{font-size:10px;color:var(--lime)}
+.ml-insights-list p{margin:6px 0 0;color:#aab4aa;font-size:10px;line-height:1.6}
+@media(max-width:620px){.ml-analytics-grid{grid-template-columns:1fr 1fr}}
