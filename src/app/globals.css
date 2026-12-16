@@ -59,3 +59,15 @@ a{color:inherit;text-decoration:none}
 .account-panel form{margin-top:22px}
 .account-panel>.auth-back{display:inline-block}
 @media(max-width:600px){.auth-shell{padding:25px 18px}.auth-panel{padding:38px 25px}.auth-shell>.wordmark{font-size:24px}}
+
+
+.supplier-admin-shell{align-items:stretch}
+.supplier-admin-card{width:min(100%,900px);margin:65px auto}
+.supplier-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:28px 0;background:var(--line);border:1px solid var(--line)}
+.supplier-admin-grid>div{min-height:100px;padding:19px;background:#0d120f;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.supplier-admin-grid span{color:#89948b;font-size:10px}
+.supplier-admin-grid strong{color:#e7eee4;font-size:14px;font-weight:600}
+.supplier-sync-button{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:8px;border:0;cursor:pointer;font-family:inherit}
+.supplier-sync-button:disabled{opacity:.55;cursor:not-allowed}
+.supplier-sync-success{margin:14px 0 0;padding:12px 14px;border:1px solid rgba(198,243,106,.25);background:rgba(111,139,78,.1);color:var(--lime);font-size:11px;line-height:1.6}
+@media(max-width:600px){.supplier-admin-card{margin:35px auto;padding:32px 22px}.supplier-admin-grid{grid-template-columns:1fr}.supplier-admin-grid>div{min-height:80px}}
