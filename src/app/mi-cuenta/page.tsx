@@ -49,6 +49,7 @@ export default async function AccountPage() {
   if (!user) redirect('/ingresar');
 
   let orders: OrderSummary[] = [];
+  let ordersUnavailable = false;
   try {
     const response = await fetch(`${API_BASE}/orders/me?limit=10`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -57,9 +58,12 @@ export default async function AccountPage() {
     if (response.ok) {
       const data = await response.json();
       if (Array.isArray(data.items)) orders = data.items as OrderSummary[];
+      else ordersUnavailable = true;
+    } else {
+      ordersUnavailable = true;
     }
   } catch {
-    orders = [];
+    ordersUnavailable = true;
   }
 
   return (
@@ -75,7 +79,9 @@ export default async function AccountPage() {
             <div><span className="eyebrow">TU ACTIVIDAD</span><h2 id="account-orders-title">Mis compras</h2></div>
             <span>{orders.length} recientes</span>
           </div>
-          {orders.length ? (
+          {ordersUnavailable ? (
+            <div className="account-orders-empty"><p>Por el momento no pudimos cargar tu historial. Intentá nuevamente más tarde.</p></div>
+          ) : orders.length ? (
             <div className="account-order-list">
               {orders.map((order) => (
                 <article className="account-order-card" key={order.id}>
