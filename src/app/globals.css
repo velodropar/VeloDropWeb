@@ -114,3 +114,27 @@ a{color:inherit;text-decoration:none}
 
 
 .google-sign-in{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:12px;border:1px solid rgba(238,246,235,.2);border-radius:3px;background:#f7f8f6;color:#202124;font-size:12px;font-weight:700;transition:background .2s,border-color .2s}.google-sign-in:hover{background:#fff;border-color:#fff}.google-sign-in svg{width:18px;height:18px;flex:none}.auth-divider{display:flex;align-items:center;gap:12px;color:#788278;font-size:10px}.auth-divider:before,.auth-divider:after{content:'';height:1px;flex:1;background:var(--line)}.account-google{display:grid;gap:10px;margin-top:22px}.account-google p{margin:0;color:#dce3db;font-size:11px;font-weight:700}.account-google small{color:#89948b;font-size:10px;line-height:1.6}
+
+
+/* Customer order history */
+.account-orders{margin-top:27px;padding-top:24px;border-top:1px solid var(--line)}
+.account-orders-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:15px}
+.account-orders-heading h2{margin:8px 0 0;font:700 22px Manrope,sans-serif;letter-spacing:-.04em}
+.account-orders-heading>span{color:#89948b;font-size:10px}
+.account-order-list{display:grid;gap:12px}
+.account-order-card{padding:16px;border:1px solid var(--line);background:#0d120f}
+.account-order-top,.account-order-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.account-order-top>div{display:grid;gap:5px;min-width:0}
+.account-order-top strong{font-size:12px;color:#e7eee4}
+.account-order-top small{font-size:10px;color:#89948b}
+.account-order-status{padding:6px 8px;border:1px solid rgba(198,243,106,.2);color:var(--lime);font-size:9px;text-align:center}
+.account-order-status.status-cancelled,.account-order-status.status-refunded{border-color:rgba(220,130,110,.25);color:#d9a08f}
+.account-order-card ul{display:grid;gap:8px;margin:15px 0;padding:13px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);list-style:none}
+.account-order-card li{display:flex;justify-content:space-between;gap:10px;color:#aab4aa;font-size:10px;line-height:1.5}
+.account-order-card li strong{color:#dfe7dc;font-weight:600;white-space:nowrap}
+.account-order-bottom{font-size:11px;color:#89948b}
+.account-order-bottom strong{color:var(--lime);font-size:15px}
+.account-orders-empty{padding:22px 15px;border:1px dashed var(--line);text-align:center}
+.account-orders-empty p{margin:0;color:#89948b;font-size:11px}
+.account-orders-empty a{display:inline-block;margin-top:12px;color:var(--lime);font-size:11px}
+@media(max-width:600px){.account-order-card{padding:13px}.account-order-top{align-items:flex-start;flex-direction:column}.account-order-status{align-self:flex-start}.account-order-card li{font-size:9px}}
