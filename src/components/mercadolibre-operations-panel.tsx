@@ -17,6 +17,7 @@ type Fulfillment = {
   supplier: { name: string };
   marketplaceOrder: { remoteOrderId: string; status: string; totalAmount: string | number; currency: string; shippingId: string | null; rawItems: unknown };
 };
+type CategorySuggestion = { categoryId: string; categoryName: string; domainName: string; attributes: Array<{ id: string; value_id?: string; value_name?: string }> };
 type Profit = {
   salePrice: number; supplierCost: number; marketplaceFee: number; shippingCost: number;
   taxes: number; fixedCosts: number; netProfit: number; marginPercent: number;
@@ -34,6 +35,8 @@ export default function MercadoLibreOperationsPanel() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [fulfillments, setFulfillments] = useState<Fulfillment[]>([]);
   const [categoryId, setCategoryId] = useState('');
+  const [categoryQuery, setCategoryQuery] = useState('');
+  const [categorySuggestions, setCategorySuggestions] = useState<CategorySuggestion[]>([]);
   const [listingTypeId, setListingTypeId] = useState('gold_special');
   const [attributes, setAttributes] = useState('[]');
   const [fee, setFee] = useState('');
@@ -83,6 +86,33 @@ export default function MercadoLibreOperationsPanel() {
     } finally {
       setBusy('');
     }
+  }
+
+
+  async function searchCategories() {
+    setBusy('categories/suggest'); setError(''); setNotice('');
+    try {
+      const response = await fetch(`/api/admin/mercadolibre/operations/categories/suggest?q=${encodeURIComponent(categoryQuery)}`, { cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? 'No se pudieron sugerir categorías.');
+      setCategorySuggestions(Array.isArray(data) ? data : []);
+      if (!Array.isArray(data) || !data.length) setNotice('No encontramos una categoría. Probá con el nombre exacto del producto.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al buscar categorías.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  function chooseCategory(item: CategorySuggestion) {
+    setCategoryId(item.categoryId);
+    setAttributes(JSON.stringify(item.attributes.map((attribute) => ({
+      id: attribute.id,
+      ...(attribute.value_id ? { value_id: attribute.value_id } : {}),
+      ...(attribute.value_name ? { value_name: attribute.value_name } : {}),
+    })), null, 2));
+    setCategorySuggestions([]);
+    setNotice(`Categoría seleccionada: ${item.categoryName}. Revisá los atributos antes de publicar.`);
   }
 
   async function syncStock() {
@@ -143,10 +173,12 @@ export default function MercadoLibreOperationsPanel() {
       <section className="ml-ops-section">
         <div className="ml-section-title"><div><span className="eyebrow">02 / CATÁLOGO</span><h3>Productos de proveedores</h3></div></div>
         <div className="ml-publish-config">
-          <label>Categoría MLA<input value={categoryId} onChange={(e) => setCategoryId(e.target.value)} placeholder="Ej. MLA1055"/></label>
+          <label className="ml-category-search">Buscar categoría por producto<input value={categoryQuery} onChange={(e) => setCategoryQuery(e.target.value)} placeholder="Ej. Auriculares bluetooth inalámbricos"/><button type="button" className="ml-secondary-button" disabled={!!busy || categoryQuery.trim().length < 3} onClick={() => void searchCategories()}>{busy === 'categories/suggest' ? 'Buscando…' : 'Buscar categoría'}</button></label>
+          <label>Categoría MLA seleccionada<input value={categoryId} onChange={(e) => setCategoryId(e.target.value)} placeholder="Se completa al elegir una sugerencia"/></label>
           <label>Tipo de publicación<select value={listingTypeId} onChange={(e) => setListingTypeId(e.target.value)}><option value="gold_special">Clásica (gold_special)</option><option value="gold_pro">Premium (gold_pro)</option></select></label>
-          <label className="ml-attributes-field">Atributos de categoría (JSON)<textarea rows={2} value={attributes} onChange={(e) => setAttributes(e.target.value)} placeholder='[{"id":"BRAND","value_name":"Marca"}]'/></label>
+          <label className="ml-attributes-field">Atributos de categoría (JSON)<textarea rows={5} value={attributes} onChange={(e) => setAttributes(e.target.value)} placeholder='[{"id":"BRAND","value_name":"Marca"}]'/></label>
         </div>
+        {categorySuggestions.length > 0 && <div className="ml-category-suggestions">{categorySuggestions.map((item) => <button key={item.categoryId} type="button" onClick={() => chooseCategory(item)}><strong>{item.categoryName}</strong><span>{item.domainName} · {item.categoryId}</span></button>)}</div>}
         {candidates.length ? <div className="ml-product-list">{candidates.map((item) => <article className="ml-product-card" key={item.id}>
           {item.images[0]?.url ? <img src={item.images[0].url} alt="" loading="lazy"/> : <div className="ml-product-placeholder">VD</div>}
           <div className="ml-product-main"><strong>{item.name}</strong><span>{item.supplierName ?? 'Proveedor'} · SKU {item.sku ?? '—'}</span><small>Proveedor: {money(item.supplierCost ?? 0)} · Stock: {item.stock} unidades</small></div>
