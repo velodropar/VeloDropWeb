@@ -45,6 +45,7 @@ export default function MercadoLibreOperationsPanel() {
   const [fixed, setFixed] = useState('0');
   const [target, setTarget] = useState('15');
   const [profit, setProfit] = useState<Record<string, Profit>>({});
+  const [publishPrices, setPublishPrices] = useState<Record<string, string>>({});
   const [tracking, setTracking] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState('');
@@ -121,6 +122,8 @@ export default function MercadoLibreOperationsPanel() {
   }
 
   async function publish(product: Candidate) {
+    const salePrice = Number(publishPrices[product.id] ?? '');
+    if (!Number.isFinite(salePrice) || salePrice <= 0) { setError('Ingresá el precio final al que querés vender este producto. No usamos el costo del proveedor como precio de venta.'); return; }
     let parsed: unknown;
     try {
       parsed = JSON.parse(attributes);
@@ -132,15 +135,17 @@ export default function MercadoLibreOperationsPanel() {
     if (!categoryId.trim()) { setError('Ingresá el ID de categoría de Mercado Libre para publicar.'); return; }
     if (!window.confirm(`¿Publicar "${product.name}" en tu cuenta de Mercado Libre?`)) return;
     const data = await run(`products/${encodeURIComponent(product.id)}/publish`, 'POST', {
-      categoryId: categoryId.trim(), listingTypeId, attributes: parsed,
+      categoryId: categoryId.trim(), listingTypeId, price: salePrice, attributes: parsed,
     });
     if (data) { setNotice(`Publicación creada: ${data.itemId}. Stock inicial: ${data.availableQuantity}.`); await load(); }
   }
 
   async function calculate(product: Candidate) {
+    const salePrice = Number(publishPrices[product.id] ?? '');
+    if (!Number.isFinite(salePrice) || salePrice <= 0) { setError('Ingresá primero el precio de venta que querés evaluar.'); return; }
     if (fee.trim() === '' || shipping.trim() === '') { setError('Ingresá la comisión estimada de Mercado Libre y el costo de envío para calcular la rentabilidad.'); return; }
     const data = await run(`products/${encodeURIComponent(product.id)}/profitability`, 'POST', {
-      marketplaceFeePercent: Number(fee), shippingCost: Number(shipping), taxPercent: Number(tax || 0),
+      salePrice, marketplaceFeePercent: Number(fee), shippingCost: Number(shipping), taxPercent: Number(tax || 0),
       fixedCosts: Number(fixed || 0), targetMarginPercent: Number(target || 0),
     });
     if (data) setProfit((old) => ({ ...old, [product.id]: data as Profit }));
@@ -181,8 +186,8 @@ export default function MercadoLibreOperationsPanel() {
         {categorySuggestions.length > 0 && <div className="ml-category-suggestions">{categorySuggestions.map((item) => <button key={item.categoryId} type="button" onClick={() => chooseCategory(item)}><strong>{item.categoryName}</strong><span>{item.domainName} · {item.categoryId}</span></button>)}</div>}
         {candidates.length ? <div className="ml-product-list">{candidates.map((item) => <article className="ml-product-card" key={item.id}>
           {item.images[0]?.url ? <img src={item.images[0].url} alt="" loading="lazy"/> : <div className="ml-product-placeholder">VD</div>}
-          <div className="ml-product-main"><strong>{item.name}</strong><span>{item.supplierName ?? 'Proveedor'} · SKU {item.sku ?? '—'}</span><small>Proveedor: {money(item.supplierCost ?? 0)} · Stock: {item.stock} unidades</small></div>
-          <div className="ml-product-actions"><strong>{money(item.price)}</strong><button type="button" disabled={!!busy} onClick={() => void publish(item)}>{busy.endsWith('/publish') ? 'Publicando…' : 'Publicar'}</button><button type="button" className="ml-secondary-button" disabled={!!busy} onClick={() => void calculate(item)}>Calcular margen</button></div>
+          <div className="ml-product-main"><strong>{item.name}</strong><span>{item.supplierName ?? 'Proveedor'} · SKU {item.sku ?? '—'}</span><small>Costo del proveedor: {money(item.supplierCost ?? 0)} · Stock: {item.stock} unidades</small><label className="ml-sale-price-field">Tu precio de venta (ARS)<input type="number" min="1" step="0.01" value={publishPrices[item.id] ?? ''} onChange={(e) => setPublishPrices((old) => ({ ...old, [item.id]: e.target.value }))} placeholder="Ingresá tu precio final"/></label></div>
+          <div className="ml-product-actions"><strong>Definí tu precio</strong><button type="button" disabled={!!busy} onClick={() => void publish(item)}>{busy.endsWith('/publish') ? 'Publicando…' : 'Publicar'}</button><button type="button" className="ml-secondary-button" disabled={!!busy} onClick={() => void calculate(item)}>Calcular margen</button></div>
           {profit[item.id] && <div className="ml-profit-result"><span>Ganancia estimada <strong>{money(profit[item.id].netProfit)}</strong></span><span>Margen <strong>{profit[item.id].marginPercent}%</strong></span><span>Precio mínimo objetivo <strong>{profit[item.id].minimumPriceForTargetMargin !== null && profit[item.id].minimumPriceForTargetMargin !== undefined ? money(profit[item.id].minimumPriceForTargetMargin) : 'No calculable'}</strong></span></div>}
         </article>)}</div> : <p className="ml-empty">No hay productos disponibles para publicar. Sincronizá el catálogo de Dropsheable y verificá que tengan stock e imágenes.</p>}
       </section>
