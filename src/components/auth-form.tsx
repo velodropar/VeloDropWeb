@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
+import GoogleSignIn from '@/components/google-sign-in';
 import { useRouter } from 'next/navigation';
 
 type AuthFormProps = { mode: 'login' | 'register' };
@@ -51,6 +52,8 @@ export default function AuthForm({ mode }: AuthFormProps) {
       <button className="button-primary auth-submit" type="submit" disabled={busy}>
         {busy ? 'Un momento…' : isRegister ? 'Crear mi cuenta' : 'Ingresar'} <span>↗</span>
       </button>
+      <div className="auth-divider"><span>o también</span></div>
+      <GoogleSignIn />
       <p className="auth-switch">
         {isRegister ? '¿Ya tenés cuenta?' : '¿Todavía no tenés cuenta?'}{' '}
         <Link href={isRegister ? '/ingresar' : '/crear-cuenta'}>{isRegister ? 'Ingresá' : 'Creá tu cuenta'}</Link>
