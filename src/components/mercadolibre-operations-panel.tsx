@@ -124,6 +124,12 @@ export default function MercadoLibreOperationsPanel() {
     setNotice(`Categoría seleccionada: ${item.categoryName}. Revisá los atributos antes de publicar.`);
   }
 
+
+  async function importExisting() {
+    const data = await run('import-existing', 'POST', {});
+    if (data) { setNotice('Publicaciones revisadas: ' + (data.checked ?? 0) + '; vinculadas por SKU: ' + (data.imported ?? 0) + '; sin coincidencia: ' + (data.skipped ?? 0) + '.'); await load(); }
+  }
+
   async function syncStock() {
     const data = await run('sync-stock', 'POST', {});
     if (data) { setNotice(`Sincronización terminada: ${data.updated} actualizadas, ${data.failed} con error.`); await load(); }
@@ -178,7 +184,7 @@ export default function MercadoLibreOperationsPanel() {
       {notice && <p className="ml-notice" role="status">{notice}</p>}
 
       <section className="ml-ops-section">
-        <div className="ml-section-title"><div><span className="eyebrow">01 / INVENTARIO</span><h3>Stock sincronizado</h3></div><button className="button-primary" type="button" disabled={!!busy || !listings.length} onClick={() => void syncStock()}>{busy === 'sync-stock' ? 'Sincronizando…' : 'Sincronizar stock ahora'}</button></div>
+        <div className="ml-section-title"><div><span className="eyebrow">01 / INVENTARIO</span><h3>Stock sincronizado</h3></div><div className="ml-section-actions"><button type="button" className="ml-secondary-button" disabled={!!busy} onClick={() => void importExisting()}>{busy === 'import-existing' ? 'Importando…' : 'Importar publicaciones existentes'}</button><button className="button-primary" type="button" disabled={!!busy || !listings.length} onClick={() => void syncStock()}>{busy === 'sync-stock' ? 'Sincronizando…' : 'Sincronizar stock ahora'}</button></div></div>
         <p className="ml-muted">La cantidad publicada se calcula desde el stock disponible del proveedor menos el margen de seguridad configurado en el backend. El precio no se modifica automáticamente.</p>
         <div className="ml-stats-row"><div><strong>{candidates.length}</strong><span>Productos listos para publicar</span></div><div><strong>{listings.length}</strong><span>Publicaciones vinculadas</span></div><div><strong>{listings.filter((item) => item.lastError).length}</strong><span>Alertas de sincronización</span></div></div>
       </section>
