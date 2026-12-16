@@ -22,7 +22,7 @@ async function authorize() {
 
 function isAllowed(method: string, path: string[]) {
   const joined = path.join('/');
-  if (method === 'GET') return ['candidates', 'listings', 'supplier-fulfillments'].includes(joined) || joined === 'categories/suggest';
+  if (method === 'GET') return ['candidates', 'listings', 'supplier-fulfillments', 'analytics', 'agent/insights'].includes(joined) || joined === 'categories/suggest';
   if (method === 'POST') return joined === 'sync-stock' || /^products\/[A-Za-z0-9_-]+\/(publish|profitability)$/.test(joined);
   if (method === 'PATCH') return /^supplier-fulfillments\/[A-Za-z0-9_-]+$/.test(joined);
   return false;
