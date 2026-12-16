@@ -9,7 +9,7 @@ const API_BASE = (
 
 export const runtime = 'nodejs';
 
-export async function POST() {
+export async function POST(request: Request) {
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get('velodrop_refresh')?.value;
 
@@ -26,7 +26,7 @@ export async function POST() {
     }
   }
 
-  const response = NextResponse.redirect(new URL('/ingresar', process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'));
+  const response = NextResponse.redirect(new URL('/ingresar', request.url), 303);
   for (const name of ['velodrop_session', 'velodrop_refresh']) {
     response.cookies.set(name, '', {
       httpOnly: true,
