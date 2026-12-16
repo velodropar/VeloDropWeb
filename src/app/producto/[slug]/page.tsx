@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
 
 type Product = {
   id: string; name: string; slug: string; description: string | null;
@@ -7,15 +8,28 @@ type Product = {
   category: { name: string; slug: string } | null;
 };
 const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
-const money = (value: string | number, currency: string) => new Intl.NumberFormat('es-AR', { style: 'currency', currency }).format(Number(value));
+const money = (value: string | number, currency: string) =>
+  new Intl.NumberFormat('es-AR', { style: 'currency', currency }).format(Number(value));
 
 async function loadProduct(slug: string): Promise<Product | null> {
   try {
     const response = await fetch(`${apiBase}/catalog/products/${encodeURIComponent(slug)}`, { next: { revalidate: 60 } });
-    if (response.status === 404) return null;
     if (!response.ok) return null;
     return await response.json() as Product;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await loadProduct(slug);
+  if (!product) return { title: 'Producto no encontrado | VeloDrop' };
+  return {
+    title: `${product.name} | VeloDrop`,
+    description: product.shortDescription ?? product.description ?? `Descubrí ${product.name} en VeloDrop.`,
+    openGraph: { title: `${product.name} | VeloDrop`, images: product.images[0]?.url ? [product.images[0].url] : [] },
+  };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -23,11 +37,24 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const product = await loadProduct(slug);
   if (!product) notFound();
   const image = product.images[0];
-  return <main className="min-h-screen bg-[#080b12] text-white">
-    <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6"><a href="/" className="text-2xl font-extrabold">velo<span className="text-[#b8ff5c]">drop.</span></a><a href="/carrito" className="rounded-full bg-[#b8ff5c] px-5 py-2.5 text-sm font-bold text-[#10150b]">Mi carrito</a></header>
-    <div className="mx-auto max-w-7xl px-6 py-8"><a href="/" className="text-sm text-slate-400 hover:text-white">← Volver a la tienda</a><div className="mt-8 grid gap-10 md:grid-cols-2">
-      <div className="aspect-square overflow-hidden rounded-3xl border border-white/10 bg-[#101622]">{image ? <img src={image.url} alt={image.alt ?? product.name} className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-7xl font-black text-[#b8ff5c]">V.</div>}</div>
-      <div className="py-4">{product.category && <p className="text-xs font-bold uppercase tracking-[.2em] text-[#b8ff5c]">{product.category.name}</p>}<h1 className="mt-4 text-4xl font-extrabold tracking-tight">{product.name}</h1><p className="mt-4 text-lg leading-8 text-slate-400">{product.shortDescription ?? product.description}</p><p className="mt-8 text-3xl font-bold text-[#b8ff5c]">{money(product.price, product.currency)}</p>{product.compareAtPrice && <p className="mt-1 text-sm text-slate-500 line-through">{money(product.compareAtPrice, product.currency)}</p>}<p className="mt-5 text-sm text-slate-400">{product.stock > 0 ? `Disponible · ${product.stock} unidades` : 'Consultar disponibilidad'}</p><div className="mt-8 rounded-full border border-white/15 px-7 py-4 text-center text-sm font-semibold text-slate-300">{product.stock > 0 ? "Compra online disponible próximamente" : "Producto sin disponibilidad"}</div><p className="mt-4 text-xs leading-6 text-slate-500">Los pagos y la confirmación del pedido se procesarán de forma segura durante el checkout.</p></div>
-    </div></div>
-  </main>;
+  return (
+    <main className="product-page">
+      <header className="product-header"><a href="/" className="wordmark">velo<span>drop</span><i>.</i></a><a href="/carrito" className="cart-link">Mi carrito <span>↗</span></a></header>
+      <div className="product-breadcrumb"><a href="/">Inicio</a><span>/</span>{product.category?.name ?? 'Producto'}<span>/</span><b>{product.name}</b></div>
+      <section className="product-detail">
+        <div className="detail-image">{image ? <img src={image.url} alt={image.alt ?? product.name} /> : <div className="detail-placeholder">V<span>.</span></div>}<span className="detail-image-tag">SELECCIÓN VELODROP</span></div>
+        <div className="detail-copy">
+          <div className="eyebrow"><span className="eyebrow-dot" /> {product.category?.name ?? 'DESCUBRÍ VELODROP'}</div>
+          <h1>{product.name}</h1>
+          <p className="detail-description">{product.shortDescription ?? product.description ?? 'Un producto seleccionado para acompañarte todos los días.'}</p>
+          <div className="detail-price">{money(product.price, product.currency)}{product.compareAtPrice && <del>{money(product.compareAtPrice, product.currency)}</del>}</div>
+          <div className="detail-stock"><span className={product.stock > 0 ? 'stock-dot' : 'stock-dot stock-dot-off'} />{product.stock > 0 ? 'Disponible para comprar' : 'Sin disponibilidad por el momento'}</div>
+          <div className="detail-buy-note">{product.stock > 0 ? 'Estamos preparando una experiencia de compra segura. El checkout se habilitará en la próxima etapa.' : 'Volvé pronto para consultar la disponibilidad.'}</div>
+          <a href="/" className="detail-back">← Seguir explorando</a>
+          <div className="detail-benefits"><div><b>01</b><span>Pagos confiables</span></div><div><b>02</b><span>Atención inteligente</span></div><div><b>03</b><span>Compra simple</span></div></div>
+        </div>
+      </section>
+      <footer className="site-footer"><a href="/" className="wordmark">velo<span>drop</span><i>.</i></a><p>Descubrí algo mejor.</p><span>© {new Date().getFullYear()} VELODROP</span></footer>
+    </main>
+  );
 }
