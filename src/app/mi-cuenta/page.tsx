@@ -31,6 +31,7 @@ export default async function AccountPage() {
         <h1>Hola,<br /><em>bienvenido.</em></h1>
         <p className="auth-intro">{user.email}</p>
         <div className="account-details"><span>Estado de sesión</span><strong>Activa</strong><span>Tipo de cuenta</span><strong>{user.role === 'CUSTOMER' ? 'Cliente' : user.role}</strong></div>
+        {user.role === 'ADMIN' && <Link href="/admin/proveedores/dropsheable" className="auth-back">Administrar proveedor Dropsheable →</Link>}
         <form action="/api/auth/logout" method="post"><button className="button-primary auth-submit" type="submit">Cerrar sesión <span>↗</span></button></form>
         <Link href="/" className="auth-back">← Volver a la tienda</Link>
       </section>

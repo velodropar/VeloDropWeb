@@ -25,7 +25,7 @@ export async function proxyAuthRequest(action: 'login' | 'register', request: Re
       );
     }
 
-    if (!data?.accessToken || !data?.user) {
+    if (!data?.accessToken || !data?.refreshToken || !data?.user) {
       return NextResponse.json({ message: 'La API devolvió una respuesta de autenticación incompleta' }, { status: 502 });
     }
 
@@ -36,6 +36,13 @@ export async function proxyAuthRequest(action: 'login' | 'register', request: Re
       sameSite: 'lax',
       path: '/',
       maxAge: 15 * 60,
+    });
+    response.cookies.set('velodrop_refresh', data.refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 30 * 24 * 60 * 60,
     });
     return response;
   } catch {
