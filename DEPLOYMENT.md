@@ -1,24 +1,23 @@
 # Publicación de VeloDrop Web
 
-La aplicación es Next.js 15 con rutas de servidor y cookies HttpOnly. No es compatible con GitHub Pages como sitio estático; debe ejecutarse en un hosting que soporte Next.js server-side, como Vercel.
+La aplicación principal es Next.js 15 y utiliza rutas de servidor, autenticación con cookies HttpOnly y un backend NestJS. No puede ejecutarse como un sitio estático en GitHub Pages.
 
-## Configuración inicial de Vercel
+## Estado actual
 
-1. Crear un proyecto en Vercel e importar el repositorio `velodropar/VeloDropWeb`.
-2. Seleccionar la rama de producción `main` y el framework Next.js.
-3. En el proyecto Vercel, configurar estas variables para Production:
-   - `NEXT_PUBLIC_API_BASE_URL`: URL HTTPS pública del backend, terminada en `/api/v1`.
-   - `API_INTERNAL_BASE_URL`: URL HTTPS del backend accesible desde el servidor Vercel, terminada en `/api/v1`.
-4. Agregar `velodrop.dev.ar` y `www.velodrop.dev.ar` en Vercel > Settings > Domains. Seguir exactamente los registros DNS que Vercel indique para el dominio.
-5. En GitHub > Settings > Secrets and variables > Actions, agregar:
-   - Secret `VERCEL_TOKEN`.
-   - Variable `VERCEL_ORG_ID`.
-   - Variable `VERCEL_PROJECT_ID`.
-6. Cada push a `main` publicará automáticamente la aplicación. Hasta configurar los tres valores, el workflow avisará que el deploy está pendiente.
+- No se configura ni se contrata un hosting nuevo desde este repositorio.
+- Los workflows de GitHub Pages y Vercel quedan disponibles solo mediante ejecución manual (`workflow_dispatch`); los pushes a `main` no publican automáticamente.
+- La publicación de GitHub Pages que ya exista es una portada estática basada en `index.html`; no representa la aplicación Next.js completa.
+- El workflow de Vercel requiere credenciales explícitas y no se ejecuta automáticamente.
 
-## Importante
+## Si querés retirar también la publicación existente de GitHub Pages
 
-- No apuntar el dominio a GitHub Pages. GitHub Pages no ejecuta el servidor Next.js ni las rutas de autenticación.
-- No borrar ni cambiar los registros DNS hasta tener los valores exactos que Vercel proporciona.
-- El backend debe estar desplegado con PostgreSQL y HTTPS para habilitar catálogo, registro e inicio de sesión. La portada puede renderizarse aunque la API todavía no esté configurada; el catálogo quedará vacío.
-- Nunca guardar tokens ni credenciales en el repositorio.
+1. Abrí el repositorio `velodropar/VeloDropWeb` en GitHub.
+2. Entrá en **Settings → Pages**.
+3. En **Build and deployment**, deshabilitá GitHub Pages o quitá la configuración de publicación.
+4. Revisá por separado el dominio personalizado en **Custom domain** y sus registros DNS antes de cambiarlos.
+
+No compartas tokens, contraseñas ni secretos en el chat ni los guardes en el repositorio.
+
+## Requisitos para una futura puesta en producción
+
+Para habilitar la aplicación completa se necesitará, cuando lo decidas, un entorno compatible con Next.js, un backend NestJS con PostgreSQL y URLs HTTPS. Las variables y dominios deberán configurarse en los paneles correspondientes; este repositorio no las crea ni las inventa.
