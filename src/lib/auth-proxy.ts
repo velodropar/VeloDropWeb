@@ -25,6 +25,10 @@ export async function proxyAuthRequest(action: 'login' | 'register', request: Re
       );
     }
 
+    if (!data?.accessToken || !data?.user) {
+      return NextResponse.json({ message: 'La API devolvió una respuesta de autenticación incompleta' }, { status: 502 });
+    }
+
     const response = NextResponse.json({ user: data.user });
     response.cookies.set('velodrop_session', data.accessToken, {
       httpOnly: true,
