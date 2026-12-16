@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import CartCount from '@/components/cart-count';
 
 export default function MarketplaceHeader({ query = '' }: { query?: string }) {
   return (
@@ -13,7 +14,7 @@ export default function MarketplaceHeader({ query = '' }: { query?: string }) {
         <nav className="market-actions" aria-label="Cuenta y compras">
           <Link href="/ingresar">Ingresá</Link>
           <Link href="/crear-cuenta">Creá tu cuenta</Link>
-          <Link className="market-cart" href="/carrito">Carrito <span>↗</span></Link>
+          <Link className="market-cart" href="/carrito">Carrito <CartCount /></Link>
         </nav>
       </header>
     </>
