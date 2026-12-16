@@ -3,7 +3,7 @@ name: Web CI
 on:
   pull_request:
   push:
-    branches: [main, feature/catalog-integration, feature/auth-ui]
+    branches: [main, feature/catalog-integration, feature/auth-ui, feature/secure-session-and-supplier-admin]
 
 jobs:
   build:
