@@ -1,0 +1,174 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+
+type Candidate = {
+  id: string; name: string; sku: string | null; price: string | number; stock: number;
+  supplierCost: string | number | null; supplierStock: number; supplierName: string | null;
+  images: Array<{ url: string }>;
+};
+type Listing = {
+  id: string; itemId: string; status: string; price: string | number; availableQuantity: number;
+  lastSyncedAt: string | null; lastError: string | null;
+  product: { id: string; name: string; sku: string | null; price: string | number; stock: number };
+};
+type Fulfillment = {
+  id: string; status: string; cost: string | number; trackingNumber: string | null; trackingUrl: string | null;
+  supplier: { name: string };
+  marketplaceOrder: { remoteOrderId: string; status: string; totalAmount: string | number; currency: string; shippingId: string | null; rawItems: unknown };
+};
+type Profit = {
+  salePrice: number; supplierCost: number; marketplaceFee: number; shippingCost: number;
+  taxes: number; fixedCosts: number; netProfit: number; marginPercent: number;
+  minimumPriceForTargetMargin: number | null; profitable: boolean; note: string;
+};
+
+const money = (value: string | number) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 }).format(Number(value));
+const statusLabel: Record<string, string> = {
+  PENDING: 'Pendiente de gestión', PAYMENT_REQUIRED: 'Pago al proveedor pendiente', PAID: 'Pagado al proveedor',
+  PROCESSING: 'En preparación', SHIPPED: 'Despachado', DELIVERED: 'Entregado', ISSUE: 'Incidencia', CANCELLED: 'Cancelado',
+};
+
+export default function MercadoLibreOperationsPanel() {
+  const [candidates, setCandidates] = useState<Candidate[]>([]);
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [fulfillments, setFulfillments] = useState<Fulfillment[]>([]);
+  const [categoryId, setCategoryId] = useState('');
+  const [listingTypeId, setListingTypeId] = useState('gold_special');
+  const [attributes, setAttributes] = useState('[]');
+  const [fee, setFee] = useState('');
+  const [shipping, setShipping] = useState('');
+  const [tax, setTax] = useState('0');
+  const [fixed, setFixed] = useState('0');
+  const [target, setTarget] = useState('15');
+  const [profit, setProfit] = useState<Record<string, Profit>>({});
+  const [tracking, setTracking] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState('');
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      const [a, b, c] = await Promise.all([
+        fetch('/api/admin/mercadolibre/operations/candidates', { cache: 'no-store' }),
+        fetch('/api/admin/mercadolibre/operations/listings', { cache: 'no-store' }),
+        fetch('/api/admin/mercadolibre/operations/supplier-fulfillments', { cache: 'no-store' }),
+      ]);
+      const [ad, bd, cd] = await Promise.all([a.json(), b.json(), c.json()]);
+      if (!a.ok || !b.ok || !c.ok) throw new Error(ad.message ?? bd.message ?? cd.message ?? 'No se pudieron cargar las operaciones.');
+      setCandidates(Array.isArray(ad) ? ad : []);
+      setListings(Array.isArray(bd) ? bd : []);
+      setFulfillments(Array.isArray(cd) ? cd : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudieron cargar las operaciones.');
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function run(path: string, method: 'POST' | 'PATCH', body?: unknown) {
+    setBusy(path); setError(''); setNotice('');
+    try {
+      const response = await fetch(`/api/admin/mercadolibre/operations/${path}`, {
+        method, headers: { 'Content-Type': 'application/json' },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? 'La operación no se pudo completar.');
+      return data;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error de conexión.');
+      return null;
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function syncStock() {
+    const data = await run('sync-stock', 'POST', {});
+    if (data) { setNotice(`Sincronización terminada: ${data.updated} actualizadas, ${data.failed} con error.`); await load(); }
+  }
+
+  async function publish(product: Candidate) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(attributes);
+      if (!Array.isArray(parsed)) throw new Error('Los atributos deben ser una lista JSON.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Atributos JSON inválidos.');
+      return;
+    }
+    if (!categoryId.trim()) { setError('Ingresá el ID de categoría de Mercado Libre para publicar.'); return; }
+    if (!window.confirm(`¿Publicar "${product.name}" en tu cuenta de Mercado Libre?`)) return;
+    const data = await run(`products/${encodeURIComponent(product.id)}/publish`, 'POST', {
+      categoryId: categoryId.trim(), listingTypeId, attributes: parsed,
+    });
+    if (data) { setNotice(`Publicación creada: ${data.itemId}. Stock inicial: ${data.availableQuantity}.`); await load(); }
+  }
+
+  async function calculate(product: Candidate) {
+    if (fee.trim() === '' || shipping.trim() === '') { setError('Ingresá la comisión estimada de Mercado Libre y el costo de envío para calcular la rentabilidad.'); return; }
+    const data = await run(`products/${encodeURIComponent(product.id)}/profitability`, 'POST', {
+      marketplaceFeePercent: Number(fee), shippingCost: Number(shipping), taxPercent: Number(tax || 0),
+      fixedCosts: Number(fixed || 0), targetMarginPercent: Number(target || 0),
+    });
+    if (data) setProfit((old) => ({ ...old, [product.id]: data as Profit }));
+  }
+
+  async function updateFulfillment(item: Fulfillment, status: string) {
+    const value = tracking[item.id] ?? item.trackingNumber ?? '';
+    if (status === 'SHIPPED' && !value.trim()) { setError('Cargá el número de seguimiento antes de marcar el pedido como despachado.'); return; }
+    const data = await run(`supplier-fulfillments/${encodeURIComponent(item.id)}`, 'PATCH', {
+      status, ...(value.trim() ? { trackingNumber: value.trim() } : {}),
+    });
+    if (data) { setNotice(`Orden ${item.marketplaceOrder.remoteOrderId}: estado actualizado.`); await load(); }
+  }
+
+  return (
+    <section className="ml-operations">
+      <div className="ml-operations-heading">
+        <div><span className="eyebrow">CENTRO DE OPERACIONES</span><h2>Tu negocio, conectado.</h2><p>Catálogo, publicaciones, rentabilidad y pedidos del proveedor.</p></div>
+        <button type="button" className="supplier-sync-button" disabled={!!busy} onClick={() => void load()}>Actualizar datos ↻</button>
+      </div>
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      {notice && <p className="ml-notice" role="status">{notice}</p>}
+
+      <section className="ml-ops-section">
+        <div className="ml-section-title"><div><span className="eyebrow">01 / INVENTARIO</span><h3>Stock sincronizado</h3></div><button className="button-primary" type="button" disabled={!!busy || !listings.length} onClick={() => void syncStock()}>{busy === 'sync-stock' ? 'Sincronizando…' : 'Sincronizar stock ahora'}</button></div>
+        <p className="ml-muted">La cantidad publicada se calcula desde el stock disponible del proveedor menos el margen de seguridad configurado en el backend. El precio no se modifica automáticamente.</p>
+        <div className="ml-stats-row"><div><strong>{candidates.length}</strong><span>Productos listos para publicar</span></div><div><strong>{listings.length}</strong><span>Publicaciones vinculadas</span></div><div><strong>{listings.filter((item) => item.lastError).length}</strong><span>Alertas de sincronización</span></div></div>
+      </section>
+
+      <section className="ml-ops-section">
+        <div className="ml-section-title"><div><span className="eyebrow">02 / CATÁLOGO</span><h3>Productos de proveedores</h3></div></div>
+        <div className="ml-publish-config">
+          <label>Categoría MLA<input value={categoryId} onChange={(e) => setCategoryId(e.target.value)} placeholder="Ej. MLA1055"/></label>
+          <label>Tipo de publicación<select value={listingTypeId} onChange={(e) => setListingTypeId(e.target.value)}><option value="gold_special">Clásica (gold_special)</option><option value="gold_pro">Premium (gold_pro)</option></select></label>
+          <label className="ml-attributes-field">Atributos de categoría (JSON)<textarea rows={2} value={attributes} onChange={(e) => setAttributes(e.target.value)} placeholder='[{"id":"BRAND","value_name":"Marca"}]'/></label>
+        </div>
+        {candidates.length ? <div className="ml-product-list">{candidates.map((item) => <article className="ml-product-card" key={item.id}>
+          {item.images[0]?.url ? <img src={item.images[0].url} alt="" loading="lazy"/> : <div className="ml-product-placeholder">VD</div>}
+          <div className="ml-product-main"><strong>{item.name}</strong><span>{item.supplierName ?? 'Proveedor'} · SKU {item.sku ?? '—'}</span><small>Proveedor: {money(item.supplierCost ?? 0)} · Stock: {item.stock} unidades</small></div>
+          <div className="ml-product-actions"><strong>{money(item.price)}</strong><button type="button" disabled={!!busy} onClick={() => void publish(item)}>{busy.endsWith('/publish') ? 'Publicando…' : 'Publicar'}</button><button type="button" className="ml-secondary-button" disabled={!!busy} onClick={() => void calculate(item)}>Calcular margen</button></div>
+          {profit[item.id] && <div className="ml-profit-result"><span>Ganancia estimada <strong>{money(profit[item.id].netProfit)}</strong></span><span>Margen <strong>{profit[item.id].marginPercent}%</strong></span><span>Precio mínimo objetivo <strong>{profit[item.id].minimumPriceForTargetMargin ? money(profit[item.id].minimumPriceForTargetMargin) : 'No calculable'}</strong></span></div>}
+        </article>)}</div> : <p className="ml-empty">No hay productos disponibles para publicar. Sincronizá el catálogo de Dropsheable y verificá que tengan stock e imágenes.</p>}
+      </section>
+
+      <section className="ml-ops-section">
+        <div className="ml-section-title"><div><span className="eyebrow">03 / PUBLICACIONES</span><h3>Mercado Libre</h3></div></div>
+        {listings.length ? <div className="ml-listing-list">{listings.map((item) => <article key={item.id} className="ml-listing-row"><div><strong>{item.product.name}</strong><span>{item.itemId} · {item.status}</span>{item.lastError && <small className="ml-error-text">{item.lastError}</small>}</div><div><strong>{money(item.price)}</strong><span>{item.availableQuantity} publicados</span></div><a href={`https://articulo.mercadolibre.com.ar/${item.itemId.replace('MLA', 'MLA-')}`} target="_blank" rel="noreferrer">Ver publicación ↗</a></article>)}</div> : <p className="ml-empty">Todavía no hay publicaciones vinculadas desde VeloDrop.</p>}
+      </section>
+
+      <section className="ml-ops-section">
+        <div className="ml-section-title"><div><span className="eyebrow">04 / CUMPLIMIENTO</span><h3>Pedidos para proveedores</h3></div></div>
+        <p className="ml-muted">Las ventas notificadas por Mercado Libre se convierten en órdenes pendientes para gestionar con el proveedor. Hasta validar el endpoint de compra de Dropsheable, no se envían órdenes ni pagos automáticamente.</p>
+        {fulfillments.length ? <div className="ml-fulfillment-list">{fulfillments.map((item) => <article className="ml-fulfillment-card" key={item.id}>
+          <div className="ml-fulfillment-top"><div><strong>Orden ML #{item.marketplaceOrder.remoteOrderId}</strong><span>{item.supplier.name} · {money(item.cost)} costo proveedor</span></div><span className={`ml-fulfillment-status status-${item.status.toLowerCase()}`}>{statusLabel[item.status] ?? item.status}</span></div>
+          <div className="ml-fulfillment-controls"><input value={tracking[item.id] ?? item.trackingNumber ?? ''} onChange={(e) => setTracking((old) => ({ ...old, [item.id]: e.target.value }))} placeholder="Número de seguimiento"/><select value={item.status} onChange={(e) => void updateFulfillment(item, e.target.value)} disabled={!!busy}>{['PENDING','PAYMENT_REQUIRED','PAID','PROCESSING','SHIPPED','DELIVERED','ISSUE','CANCELLED'].map((status) => <option key={status} value={status}>{statusLabel[status]}</option>)}</select></div>
+        </article>)}</div> : <p className="ml-empty">Todavía no llegaron ventas de Mercado Libre para preparar pedidos de proveedor.</p>}
+      </section>
+      <p className="ml-footnote">VeloDrop no cobra una suscripción por estas herramientas. Las comisiones de Mercado Libre, el costo del producto, los envíos, impuestos y la infraestructura externa siguen siendo costos independientes.</p>
+    </section>
+  );
+}
