@@ -1,8 +1,6 @@
 name: Deploy VeloDrop to Vercel
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
