@@ -187,3 +187,7 @@ a{color:inherit;text-decoration:none}
 .ml-category-suggestions strong{font-size:10px}
 .ml-category-suggestions span{font-size:9px;color:#89948b}
 @media(max-width:620px){.ml-category-search{grid-template-columns:1fr}.ml-category-search button{grid-column:1;grid-row:auto}}
+
+.ml-sale-price-field{display:grid;gap:5px;margin-top:6px;color:#b4c0b3;font-size:9px}
+.ml-sale-price-field input{width:100%;max-width:190px;padding:8px 9px;border:1px solid var(--line);background:#0b100d;color:#f0f5ec;font:inherit;font-size:10px}
+.ml-sale-price-field input:focus{outline:none;border-color:var(--lime)}
