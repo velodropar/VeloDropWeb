@@ -18,6 +18,8 @@ type Fulfillment = {
   marketplaceOrder: { remoteOrderId: string; status: string; totalAmount: string | number; currency: string; shippingId: string | null; rawItems: unknown };
 };
 type CategorySuggestion = { categoryId: string; categoryName: string; domainName: string; attributes: Array<{ id: string; value_id?: string; value_name?: string }> };
+type Analytics = { orders: number; grossSales: number; supplierCosts: number; grossAfterSupplierCost: number; listings: number; pendingFulfillments: number; failedListings: number; note: string };
+type Insight = { type: string; title: string; detail: string; itemId: string };
 type Profit = {
   salePrice: number; supplierCost: number; marketplaceFee: number; shippingCost: number;
   taxes: number; fixedCosts: number; netProfit: number; marginPercent: number;
@@ -34,6 +36,8 @@ export default function MercadoLibreOperationsPanel() {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [fulfillments, setFulfillments] = useState<Fulfillment[]>([]);
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [insights, setInsights] = useState<Insight[]>([]);
   const [categoryId, setCategoryId] = useState('');
   const [categoryQuery, setCategoryQuery] = useState('');
   const [categorySuggestions, setCategorySuggestions] = useState<CategorySuggestion[]>([]);
@@ -54,16 +58,20 @@ export default function MercadoLibreOperationsPanel() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const [a, b, c] = await Promise.all([
+      const [a, b, c, d, e] = await Promise.all([
         fetch('/api/admin/mercadolibre/operations/candidates', { cache: 'no-store' }),
         fetch('/api/admin/mercadolibre/operations/listings', { cache: 'no-store' }),
         fetch('/api/admin/mercadolibre/operations/supplier-fulfillments', { cache: 'no-store' }),
+        fetch('/api/admin/mercadolibre/operations/analytics', { cache: 'no-store' }),
+        fetch('/api/admin/mercadolibre/operations/agent/insights', { cache: 'no-store' }),
       ]);
-      const [ad, bd, cd] = await Promise.all([a.json(), b.json(), c.json()]);
-      if (!a.ok || !b.ok || !c.ok) throw new Error(ad.message ?? bd.message ?? cd.message ?? 'No se pudieron cargar las operaciones.');
+      const [ad, bd, cd, dd, ed] = await Promise.all([a.json(), b.json(), c.json(), d.json(), e.json()]);
+      if (!a.ok || !b.ok || !c.ok || !d.ok || !e.ok) throw new Error(ad.message ?? bd.message ?? cd.message ?? dd.message ?? ed.message ?? 'No se pudieron cargar las operaciones.');
       setCandidates(Array.isArray(ad) ? ad : []);
       setListings(Array.isArray(bd) ? bd : []);
       setFulfillments(Array.isArray(cd) ? cd : []);
+      setAnalytics(dd);
+      setInsights(Array.isArray(ed.suggestions) ? ed.suggestions : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudieron cargar las operaciones.');
     }
@@ -173,6 +181,22 @@ export default function MercadoLibreOperationsPanel() {
         <div className="ml-section-title"><div><span className="eyebrow">01 / INVENTARIO</span><h3>Stock sincronizado</h3></div><button className="button-primary" type="button" disabled={!!busy || !listings.length} onClick={() => void syncStock()}>{busy === 'sync-stock' ? 'Sincronizando…' : 'Sincronizar stock ahora'}</button></div>
         <p className="ml-muted">La cantidad publicada se calcula desde el stock disponible del proveedor menos el margen de seguridad configurado en el backend. El precio no se modifica automáticamente.</p>
         <div className="ml-stats-row"><div><strong>{candidates.length}</strong><span>Productos listos para publicar</span></div><div><strong>{listings.length}</strong><span>Publicaciones vinculadas</span></div><div><strong>{listings.filter((item) => item.lastError).length}</strong><span>Alertas de sincronización</span></div></div>
+      </section>
+
+      {analytics && <section className="ml-ops-section">
+        <div className="ml-section-title"><div><span className="eyebrow">RESUMEN · ÚLTIMOS 30 DÍAS</span><h3>Rendimiento de tu cuenta</h3></div></div>
+        <div className="ml-stats-row ml-analytics-grid">
+          <div><strong>{analytics.orders}</strong><span>Órdenes registradas</span></div>
+          <div><strong>{money(analytics.grossSales)}</strong><span>Ventas brutas</span></div>
+          <div><strong>{money(analytics.supplierCosts)}</strong><span>Costo proveedor</span></div>
+          <div><strong>{money(analytics.grossAfterSupplierCost)}</strong><span>Luego del costo proveedor</span></div>
+        </div>
+        <p className="ml-muted">{analytics.note}</p>
+      </section>}
+      <section className="ml-ops-section">
+        <div className="ml-section-title"><div><span className="eyebrow">ASISTENTE V E L O D R O P</span><h3>Recomendaciones operativas</h3></div></div>
+        {insights.length ? <div className="ml-insights-list">{insights.map((item, index) => <article key={item.type + item.itemId + index}><strong>{item.title}</strong><p>{item.detail}</p></article>)}</div> : <p className="ml-empty">No hay alertas operativas por ahora. El asistente revisa stock, sincronizaciones, tareas de proveedores y productos disponibles.</p>}
+        <p className="ml-footnote">Este asistente funciona con reglas locales y tus datos. No consume créditos ni usa una API de IA paga, y no publica ni paga órdenes por su cuenta.</p>
       </section>
 
       <section className="ml-ops-section">
