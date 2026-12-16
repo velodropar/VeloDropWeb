@@ -1,77 +1,24 @@
-import HeroSceneLoader from '@/components/hero-scene-loader';
+import Link from 'next/link';
+import MarketplaceHeader from '@/components/marketplace-header';
+import ProductGrid from '@/components/product-grid';
+import { getCatalogCategories, getCatalogProducts } from '@/lib/catalog';
 
-type Product = {
-  id: string; name: string; slug: string; shortDescription: string | null;
-  price: string | number; compareAtPrice: string | number | null; currency: string;
-  stock: number; images: { url: string; alt: string | null }[];
-  category: { name: string; slug: string } | null;
-};
-type CatalogResponse = { items: Product[]; pagination?: { total: number } };
-
-const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
-
-async function getProducts(): Promise<Product[]> {
-  try {
-    const response = await fetch(`${apiBase}/catalog/products?limit=8`, { next: { revalidate: 60 } });
-    if (!response.ok) return [];
-    const data = await response.json() as CatalogResponse;
-    return data.items ?? [];
-  } catch {
-    return [];
-  }
-}
-
-const categories = [
-  { name: 'Tecnología', number: '01', note: 'Ideas que conectan' },
-  { name: 'Hogar', number: '02', note: 'Espacios con intención' },
-  { name: 'Moda', number: '03', note: 'Tu estilo, tus reglas' },
-  { name: 'Deportes', number: '04', note: 'En movimiento' },
-  { name: 'Belleza', number: '05', note: 'Detalles que inspiran' },
-  { name: 'Accesorios', number: '06', note: 'El toque final' },
-];
-const money = (value: string | number, currency: string) =>
-  new Intl.NumberFormat('es-AR', { style: 'currency', currency }).format(Number(value));
+export const metadata = { title: 'VeloDrop | Comprá online productos para todos los días', description: 'Explorá el catálogo de VeloDrop: buscá productos, compará precios y descubrí nuevas oportunidades.' };
 
 export default async function HomePage() {
-  const products = await getProducts();
-  return (
-    <main className="site-shell">
-      <div className="announcement"><span>LANZAMIENTO</span> Una nueva experiencia de compra llegó. <a href="#destacados">Descubrila <span aria-hidden="true">↗</span></a></div>
-      <header className="site-header">
-        <a href="/" className="wordmark" aria-label="VeloDrop inicio">velo<span>drop</span><i>.</i></a>
-        <nav className="desktop-nav" aria-label="Navegación principal">
-          <a href="#categorias">Categorías</a><a href="#destacados">Colección</a><a href="#experiencia">Nuestra experiencia</a>
-        </nav>
-        <div className="header-actions"><a className="account-link" href="/ingresar">Ingresar</a><a className="cart-link" href="/carrito">Mi carrito <span>↗</span></a></div>
-      </header>
-
-      <section className="hero-section">
-        <div className="hero-copy">
-          <div className="eyebrow"><span className="eyebrow-dot" /> EL MARKETPLACE QUE VA CON VOS</div>
-          <h1>Descubrí.<br /><em>Elegí.</em> Viví mejor.</h1>
-          <p className="hero-description">Una selección pensada para vos. Encontrá tecnología, diseño y esos detalles que hacen la diferencia, en un solo lugar.</p>
-          <div className="hero-actions"><a className="button-primary" href="#destacados">Explorar tienda <span>↗</span></a><a className="text-link" href="#categorias">Conocé las categorías <span>↓</span></a></div>
-          <div className="hero-proof"><div className="proof-line" /><p>COMPRAR BIEN<br /><strong>SE SIENTE BIEN.</strong></p><span>01 / 03</span></div>
-        </div>
-        <div className="hero-visual"><div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" /><HeroSceneLoader /><div className="visual-caption"><span>01 — VELODROP OBJECT</span><span>DISEÑADO PARA DESCUBRIR</span></div></div>
-        <div className="hero-index">VD<span> / </span>001</div>
-      </section>
-
-      <section className="trust-strip" id="experiencia"><div><span className="trust-icon">✳</span><p><b>Compra simple</b><small>Todo claro, en cada paso.</small></p></div><div><span className="trust-icon">◇</span><p><b>Pagos confiables</b><small>Mercado Pago y transferencia.</small></p></div><div><span className="trust-icon">↗</span><p><b>Atención inteligente</b><small>Estamos para ayudarte.</small></p></div><div className="trust-note">BUENAS ELECCIONES.<br /><b>MEJORES EXPERIENCIAS.</b></div></section>
-
-      <section id="categorias" className="category-section section-wrap">
-        <div className="section-heading"><div><div className="eyebrow">EXPLORÁ A TU MANERA</div><h2>Un mundo de <em>posibilidades.</em></h2></div><p>Encontrá lo que necesitás.<br />Y también lo que no sabías.</p></div>
-        <div className="category-grid">{categories.map((category, index) => <a className="category-card" href="#destacados" key={category.number}><span className="category-number">{category.number} / 06</span><span className="category-symbol">{['⌘','⌂','◈','↗','✳','✧'][index]}</span><span className="category-name">{category.name}</span><span className="category-note">{category.note}</span><span className="category-arrow">↗</span></a>)}</div>
-      </section>
-
-      <section id="destacados" className="products-section">
-        <div className="section-wrap"><div className="section-heading"><div><div className="eyebrow">SELECCIÓN VELODROP</div><h2>Elegidos para <em>vos.</em></h2></div><span className="section-side-note">CALIDAD · DISEÑO · DESCUBRIMIENTO</span></div>
-          {products.length > 0 ? <div className="product-grid">{products.map((product, index) => <a className="product-card" key={product.id} href={`/producto/${product.slug}`}><div className="product-image">{product.images[0]?.url ? <img src={product.images[0].url} alt={product.images[0].alt ?? product.name} /> : <div className="product-placeholder">V<span>.</span></div>}<span className="product-index">0{index + 1}</span><span className="product-quick">Ver producto ↗</span></div><div className="product-info"><div><h3>{product.name}</h3><p>{product.category?.name ?? 'Selección VeloDrop'}</p></div><strong>{money(product.price, product.currency)}</strong></div></a>)}</div> : <div className="catalog-empty"><div className="empty-mark">V<span>.</span></div><div><div className="eyebrow">MUY PRONTO</div><h3>Estamos preparando algo bueno.</h3><p>Los productos van a aparecer acá automáticamente cuando el catálogo esté conectado.</p></div></div>}
-        </div>
-      </section>
-
-      <section className="closing-section section-wrap"><div className="closing-card"><div className="eyebrow">TU PRÓXIMO DESCUBRIMIENTO EMPIEZA ACÁ</div><h2>Menos vueltas.<br /><em>Más cosas buenas.</em></h2><a className="button-primary" href="#destacados">Entrar a VeloDrop <span>↗</span></a><div className="closing-watermark">V.</div></div></section>
-      <footer className="site-footer"><a href="/" className="wordmark">velo<span>drop</span><i>.</i></a><p>Descubrí algo mejor.</p><span>© {new Date().getFullYear()} VELODROP</span></footer>
-    </main>
-  );
+  const [catalog, categories] = await Promise.all([getCatalogProducts({ limit: 12 }), getCatalogCategories()]);
+  return <main className="marketplace">
+    <MarketplaceHeader />
+    <section className="market-hero">
+      <div className="market-hero-copy"><span className="market-kicker">TU PRÓXIMO DESCUBRIMIENTO</span><h1>Encontrá eso que <em>estabas buscando.</em></h1><p>Explorá productos de distintas categorías, conocé sus detalles y elegí lo que va con vos.</p><Link href="/catalogo" className="market-primary-button">Explorar todos los productos <span>→</span></Link></div>
+      <div className="market-hero-art" aria-hidden="true"><div className="market-art-ring ring-a"/><div className="market-art-ring ring-b"/><div className="market-art-core">V<span>.</span></div><span className="market-art-label">VELODROP / MARKETPLACE</span></div>
+    </section>
+    <section className="market-benefits" aria-label="Beneficios"><div><b>Compra simple</b><span>Encontrá lo que necesitás</span></div><div><b>Pagos confiables</b><span>Opciones seguras al finalizar</span></div><div><b>Atención cercana</b><span>Estamos para ayudarte</span></div></section>
+    <section className="market-section"><div className="market-section-heading"><div><span className="market-kicker">EXPLORÁ POR RUBRO</span><h2>Categorías</h2></div><Link href="/catalogo">Ver catálogo completo →</Link></div>
+      {categories.length ? <div className="market-category-list">{categories.map((category) => <Link href={`/catalogo?category=${encodeURIComponent(category.slug)}`} key={category.id}><span className="market-category-symbol">{category.name.slice(0,1).toUpperCase()}</span><b>{category.name}</b><span>Explorar →</span></Link>)}</div> : <p className="market-muted">Las categorías aparecerán al conectar el catálogo.</p>}
+    </section>
+    <section className="market-section market-featured-section"><div className="market-section-heading"><div><span className="market-kicker">PRODUCTOS DEL CATÁLOGO</span><h2>Descubrí productos</h2><p>{catalog.pagination.total ? `${catalog.pagination.total} publicaciones disponibles` : 'Nuevas publicaciones aparecerán acá cuando se sincronicen los proveedores.'}</p></div><Link href="/catalogo">Ver todos →</Link></div><ProductGrid products={catalog.items}/></section>
+    <section className="market-sell-banner"><div><span className="market-kicker">VELODROP</span><h2>Comprar online,<br/><em>más simple.</em></h2><p>Buscá, compará y encontrá tu próximo producto.</p></div><Link href="/catalogo" className="market-primary-button">Ir a la tienda <span>→</span></Link></section>
+    <footer className="market-footer"><Link href="/" className="market-logo">velo<span>drop</span><i>.</i></Link><span>© {new Date().getFullYear()} VeloDrop Argentina</span><Link href="/mi-cuenta">Mi cuenta</Link></footer>
+  </main>;
 }
