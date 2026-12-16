@@ -7,10 +7,12 @@ import { formatPrice } from '@/lib/catalog';
 
 const CHECKOUT_KEY = 'velodrop_checkout_attempt_v1';
 
-function getCheckoutIdempotencyKey(items: CartItem[], email: string, paymentMethod: string) {
+function getCheckoutIdempotencyKey(items: CartItem[], email: string, name: string, phone: string, paymentMethod: string) {
   const fingerprint = JSON.stringify({
     items: [...items].map((item) => ({ productId: item.productId, quantity: item.quantity })).sort((a, b) => a.productId.localeCompare(b.productId)),
     email: email.trim().toLowerCase(),
+    name: name.trim(),
+    phone: phone.trim(),
     paymentMethod,
   });
   try {
@@ -22,7 +24,11 @@ function getCheckoutIdempotencyKey(items: CartItem[], email: string, paymentMeth
     // Replace invalid local state with a new idempotency key.
   }
   const key = crypto.randomUUID();
-  localStorage.setItem(CHECKOUT_KEY, JSON.stringify({ fingerprint, key }));
+  try {
+    localStorage.setItem(CHECKOUT_KEY, JSON.stringify({ fingerprint, key }));
+  } catch {
+    // Checkout remains available when browser storage is disabled.
+  }
   return key;
 }
 
@@ -57,7 +63,7 @@ export default function CartClient() {
     setBusy(true);
     try {
       const response = await fetch('/api/checkout', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': getCheckoutIdempotencyKey(items, email, paymentMethod) },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': getCheckoutIdempotencyKey(items, email, name, phone, paymentMethod) },
         body: JSON.stringify({
           items: items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
           customerEmail: email, customerName: name, customerPhone: phone || undefined, paymentMethod,
