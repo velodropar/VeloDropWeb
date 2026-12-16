@@ -20,6 +20,8 @@ type Fulfillment = {
 type CategorySuggestion = { categoryId: string; categoryName: string; domainName: string; attributes: Array<{ id: string; value_id?: string; value_name?: string }> };
 type Analytics = { orders: number; grossSales: number; supplierCosts: number; grossAfterSupplierCost: number; listings: number; pendingFulfillments: number; failedListings: number; note: string };
 type Insight = { type: string; title: string; detail: string; itemId: string };
+type Question = { id: number; text: string; status: string; item_id: string; date_created: string; from?: { id?: number }; answer?: { text?: string } };
+type Claim = { id: number; status: string; type: string; stage: string; date_created: string; reason_id: string; resource_id: number };
 type Profit = {
   salePrice: number; supplierCost: number; marketplaceFee: number; shippingCost: number;
   taxes: number; fixedCosts: number; netProfit: number; marginPercent: number;
@@ -38,6 +40,9 @@ export default function MercadoLibreOperationsPanel() {
   const [fulfillments, setFulfillments] = useState<Fulfillment[]>([]);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [insights, setInsights] = useState<Insight[]>([]);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [claims, setClaims] = useState<Claim[]>([]);
+  const [questionReplies, setQuestionReplies] = useState<Record<number, string>>({});
   const [categoryId, setCategoryId] = useState('');
   const [categoryQuery, setCategoryQuery] = useState('');
   const [categorySuggestions, setCategorySuggestions] = useState<CategorySuggestion[]>([]);
@@ -58,20 +63,24 @@ export default function MercadoLibreOperationsPanel() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const [a, b, c, d, e] = await Promise.all([
+      const [a, b, c, d, e, q, cl] = await Promise.all([
         fetch('/api/admin/mercadolibre/operations/candidates', { cache: 'no-store' }),
         fetch('/api/admin/mercadolibre/operations/listings', { cache: 'no-store' }),
         fetch('/api/admin/mercadolibre/operations/supplier-fulfillments', { cache: 'no-store' }),
         fetch('/api/admin/mercadolibre/operations/analytics', { cache: 'no-store' }),
         fetch('/api/admin/mercadolibre/operations/agent/insights', { cache: 'no-store' }),
+        fetch('/api/admin/mercadolibre/operations/questions', { cache: 'no-store' }),
+        fetch('/api/admin/mercadolibre/operations/claims', { cache: 'no-store' }),
       ]);
-      const [ad, bd, cd, dd, ed] = await Promise.all([a.json(), b.json(), c.json(), d.json(), e.json()]);
+      const [ad, bd, cd, dd, ed, qd, cld] = await Promise.all([a.json(), b.json(), c.json(), d.json(), e.json(), q.json().catch(() => ({})), cl.json().catch(() => ({}))]);
       if (!a.ok || !b.ok || !c.ok || !d.ok || !e.ok) throw new Error(ad.message ?? bd.message ?? cd.message ?? dd.message ?? ed.message ?? 'No se pudieron cargar las operaciones.');
       setCandidates(Array.isArray(ad) ? ad : []);
       setListings(Array.isArray(bd) ? bd : []);
       setFulfillments(Array.isArray(cd) ? cd : []);
       setAnalytics(dd);
       setInsights(Array.isArray(ed.suggestions) ? ed.suggestions : []);
+      setQuestions(q.ok && Array.isArray(qd.questions) ? qd.questions : []);
+      setClaims(cl.ok && Array.isArray(cld.data) ? cld.data : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudieron cargar las operaciones.');
     }
@@ -124,6 +133,19 @@ export default function MercadoLibreOperationsPanel() {
     setNotice(`Categoría seleccionada: ${item.categoryName}. Revisá los atributos antes de publicar.`);
   }
 
+
+
+  async function answerBuyerQuestion(question: Question) {
+    const reply = (questionReplies[question.id] ?? '').trim();
+    if (!reply) { setError('Escribí una respuesta antes de enviarla.'); return; }
+    if (!window.confirm('¿Enviar esta respuesta al comprador en Mercado Libre?')) return;
+    const data = await run(`questions/${question.id}/answer`, 'POST', { text: reply });
+    if (data) {
+      setNotice('Respuesta enviada a Mercado Libre.');
+      setQuestionReplies((old) => ({ ...old, [question.id]: '' }));
+      await load();
+    }
+  }
 
   async function importExisting() {
     const data = await run('import-existing', 'POST', {});
@@ -232,6 +254,21 @@ export default function MercadoLibreOperationsPanel() {
       <section className="ml-ops-section">
         <div className="ml-section-title"><div><span className="eyebrow">03 / PUBLICACIONES</span><h3>Mercado Libre</h3></div></div>
         {listings.length ? <div className="ml-listing-list">{listings.map((item) => <article key={item.id} className="ml-listing-row"><div><strong>{item.product.name}</strong><span>{item.itemId} · {item.status}</span>{item.lastError && <small className="ml-error-text">{item.lastError}</small>}</div><div><strong>{money(item.price)}</strong><span>{item.availableQuantity} publicados</span></div><a href={`https://articulo.mercadolibre.com.ar/${item.itemId.replace('MLA', 'MLA-')}`} target="_blank" rel="noreferrer">Ver publicación ↗</a></article>)}</div> : <p className="ml-empty">Todavía no hay publicaciones vinculadas desde VeloDrop.</p>}
+      </section>
+
+      <section className="ml-ops-section">
+        <div className="ml-section-title"><div><span className="eyebrow">PREGUNTAS DE COMPRADORES</span><h3>Mensajes antes de la venta</h3></div></div>
+        {questions.length ? <div className="ml-question-list">{questions.filter((item) => item.status === 'UNANSWERED' || !item.answer?.text).map((item) => <article key={item.id}>
+          <div><strong>{item.text || 'Pregunta sin texto disponible'}</strong><span>Publicación {item.item_id} · {new Date(item.date_created).toLocaleString('es-AR')}</span></div>
+          <textarea rows={2} value={questionReplies[item.id] ?? ''} onChange={(e) => setQuestionReplies((old) => ({ ...old, [item.id]: e.target.value }))} placeholder="Redactá una respuesta basada en la ficha real del producto…"/>
+          <button type="button" disabled={!!busy} onClick={() => void answerBuyerQuestion(item)}>Enviar respuesta</button>
+        </article>)}</div> : <p className="ml-empty">No hay preguntas pendientes o Mercado Libre no devolvió preguntas con los permisos actuales.</p>}
+        <p className="ml-footnote">Las respuestas siempre requieren revisión y confirmación manual. VeloDrop no inventa datos sobre garantía, accesorios ni disponibilidad.</p>
+      </section>
+
+      <section className="ml-ops-section">
+        <div className="ml-section-title"><div><span className="eyebrow">POSVENTA</span><h3>Reclamos abiertos</h3></div></div>
+        {claims.length ? <div className="ml-claim-list">{claims.map((item) => <article key={item.id}><strong>Reclamo #{item.id}</strong><span>{item.type} · {item.stage} · {item.reason_id}</span><small>Abierto: {new Date(item.date_created).toLocaleString('es-AR')} · Orden/recurso {item.resource_id}</small></article>)}</div> : <p className="ml-empty">No hay reclamos abiertos devueltos por Mercado Libre o faltan permisos para consultarlos.</p>}
       </section>
 
       <section className="ml-ops-section">
