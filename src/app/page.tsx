@@ -1,4 +1,4 @@
-import dynamic from 'next/dynamic';
+import HeroSceneLoader from '@/components/hero-scene-loader';
 
 type Product = {
   id: string; name: string; slug: string; shortDescription: string | null;
@@ -8,10 +8,6 @@ type Product = {
 };
 type CatalogResponse = { items: Product[]; pagination?: { total: number } };
 
-const HeroScene = dynamic(() => import('@/components/hero-scene'), {
-  ssr: false,
-  loading: () => <div className="hero-scene hero-scene-loading"><div className="loading-orb" /></div>,
-});
 const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
 
 async function getProducts(): Promise<Product[]> {
@@ -57,7 +53,7 @@ export default async function HomePage() {
           <div className="hero-actions"><a className="button-primary" href="#destacados">Explorar tienda <span>↗</span></a><a className="text-link" href="#categorias">Conocé las categorías <span>↓</span></a></div>
           <div className="hero-proof"><div className="proof-line" /><p>COMPRAR BIEN<br /><strong>SE SIENTE BIEN.</strong></p><span>01 / 03</span></div>
         </div>
-        <div className="hero-visual"><div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" /><HeroScene /><div className="visual-caption"><span>01 — VELODROP OBJECT</span><span>DISEÑADO PARA DESCUBRIR</span></div></div>
+        <div className="hero-visual"><div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" /><HeroSceneLoader /><div className="visual-caption"><span>01 — VELODROP OBJECT</span><span>DISEÑADO PARA DESCUBRIR</span></div></div>
         <div className="hero-index">VD<span> / </span>001</div>
       </section>
 
