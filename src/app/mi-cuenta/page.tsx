@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import GoogleSignIn from '@/components/google-sign-in';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
@@ -31,6 +32,7 @@ export default async function AccountPage() {
         <h1>Hola,<br /><em>bienvenido.</em></h1>
         <p className="auth-intro">{user.email}</p>
         <div className="account-details"><span>Estado de sesión</span><strong>Activa</strong><span>Tipo de cuenta</span><strong>{user.role === 'CUSTOMER' ? 'Cliente' : user.role}</strong></div>
+        <div className="account-google"><p>Acceso con Google</p><GoogleSignIn next="/mi-cuenta" label="Continuar con mi cuenta Google" /><small>Usá el mismo correo verificado de esta cuenta para conservar tus permisos.</small></div>
         {user.role === 'ADMIN' && <><Link href="/admin/proveedores/dropsheable" className="auth-back">Administrar proveedor Dropsheable →</Link><Link href="/admin/integraciones/mercadolibre" className="auth-back">Conectar Mercado Libre →</Link></>}
         <form action="/api/auth/logout" method="post"><button className="button-primary auth-submit" type="submit">Cerrar sesión <span>↗</span></button></form>
         <Link href="/" className="auth-back">← Volver a la tienda</Link>
