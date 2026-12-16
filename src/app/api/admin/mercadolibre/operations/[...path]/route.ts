@@ -4,10 +4,11 @@ import { cookies, headers } from 'next/headers';
 export const runtime = 'nodejs';
 const API_BASE = (process.env.API_INTERNAL_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1').replace(/\/$/, '');
 
-async function authorize() {
+async function authorize(method: string) {
   const h = await headers();
   const origin = h.get('origin');
   const host = h.get('host');
+  if (method !== 'GET' && !origin) return { error: NextResponse.json({ message: 'Falta validar el origen de la solicitud' }, { status: 403 }) };
   if (origin) {
     try {
       if (new URL(origin).host !== host) return { error: NextResponse.json({ message: 'Origen no permitido' }, { status: 403 }) };
@@ -29,7 +30,7 @@ function isAllowed(method: string, path: string[]) {
 }
 
 async function proxy(request: Request, context: { params: Promise<{ path: string[] }> }, method: string) {
-  const auth = await authorize();
+  const auth = await authorize(method);
   if (auth.error) return auth.error;
   const { path } = await context.params;
   if (!Array.isArray(path) || !isAllowed(method, path)) {
