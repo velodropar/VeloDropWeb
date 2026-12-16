@@ -27,10 +27,15 @@ export async function GET(request: NextRequest) {
       body: JSON.stringify({ ticket: ticketData.ticket }), cache: 'no-store',
     });
     const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok || !data.accessToken || !data.user) return fail(request);
-    const next = typeof data.nextPath === 'string' && data.nextPath.startsWith('/') && !data.nextPath.startsWith('//') ? data.nextPath : '/mi-cuenta';
+    if (!upstream.ok || !data.accessToken || !data.refreshToken || !data.user) return fail(request);
+    const requestedNext = typeof data.nextPath === 'string' ? data.nextPath : '/mi-cuenta';
+    const nextUrl = new URL(requestedNext, request.url);
+    const next = nextUrl.origin === request.nextUrl.origin
+      ? `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`
+      : '/mi-cuenta';
     const response = NextResponse.redirect(new URL(next, request.url));
     response.cookies.set('velodrop_session', data.accessToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 15 * 60 });
+    response.cookies.set('velodrop_refresh', data.refreshToken, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 30 * 24 * 60 * 60 });
     response.cookies.set('velodrop_google_state', '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 0 });
     return response;
   } catch {
