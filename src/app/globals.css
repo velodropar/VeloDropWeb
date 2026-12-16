@@ -211,3 +211,7 @@ a{color:inherit;text-decoration:none}
 .supplier-stock-button:hover{border-color:var(--lime);color:var(--lime)}
 .supplier-stock-button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){.supplier-sync-actions{grid-template-columns:1fr}}
+
+.ml-section-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.ml-section-actions button{font-size:9px}
+@media(max-width:620px){.ml-section-actions{width:100%;display:grid;grid-template-columns:1fr}.ml-section-actions button{width:100%}}
