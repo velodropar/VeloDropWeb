@@ -64,7 +64,7 @@ export async function middleware(request: NextRequest) {
     // Forward the rotated access token to this request's server components.
     request.cookies.set('velodrop_session', data.accessToken);
     request.cookies.set('velodrop_refresh', data.refreshToken);
-    const response = NextResponse.next({ request });
+    const response = NextResponse.next({ request: { headers: request.headers } });
     const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
