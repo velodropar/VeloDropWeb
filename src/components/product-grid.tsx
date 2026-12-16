@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { CatalogProduct } from '@/lib/catalog';
 import { formatPrice } from '@/lib/catalog';
+import AddToCartButton from '@/components/add-to-cart-button';
 
 export default function ProductGrid({ products }: { products: CatalogProduct[] }) {
   if (!products.length) return <div className="market-empty"><span className="market-empty-icon">⌕</span><h2>Todavía no encontramos productos</h2><p>Probá con otra búsqueda o volvé a explorar todas las categorías.</p><Link href="/catalogo">Ver todo el catálogo</Link></div>;
@@ -20,6 +21,7 @@ export default function ProductGrid({ products }: { products: CatalogProduct[] }
           <span className="market-view-product">Ver publicación <b>→</b></span>
         </div>
       </Link>
+      <AddToCartButton className="market-add-cart" product={{ id: product.id, slug: product.slug, name: product.name, price: product.price, currency: product.currency, stock: product.stock, imageUrl: product.images[0]?.url }} />
     </article>)}
   </div>;
 }
