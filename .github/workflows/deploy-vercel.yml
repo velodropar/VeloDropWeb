@@ -42,11 +42,10 @@ jobs:
         if: steps.config.outputs.configured == 'true'
         with:
           node-version: 20
-          cache: npm
 
       - name: Install dependencies
         if: steps.config.outputs.configured == 'true'
-        run: npm ci
+        run: npm install
 
       - name: Install Vercel CLI
         if: steps.config.outputs.configured == 'true'
