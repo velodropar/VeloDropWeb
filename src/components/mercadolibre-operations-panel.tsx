@@ -183,6 +183,13 @@ export default function MercadoLibreOperationsPanel() {
           <label>Tipo de publicación<select value={listingTypeId} onChange={(e) => setListingTypeId(e.target.value)}><option value="gold_special">Clásica (gold_special)</option><option value="gold_pro">Premium (gold_pro)</option></select></label>
           <label className="ml-attributes-field">Atributos de categoría (JSON)<textarea rows={5} value={attributes} onChange={(e) => setAttributes(e.target.value)} placeholder='[{"id":"BRAND","value_name":"Marca"}]'/></label>
         </div>
+        <div className="ml-profit-config">
+          <label>Comisión ML estimada (%)<input type="number" min="0" max="100" step="0.1" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="Ingresá tu comisión real"/></label>
+          <label>Envío estimado (ARS)<input type="number" min="0" step="0.01" value={shipping} onChange={(e) => setShipping(e.target.value)} placeholder="Costo a tu cargo"/></label>
+          <label>Impuestos estimados (%)<input type="number" min="0" max="100" step="0.1" value={tax} onChange={(e) => setTax(e.target.value)}/></label>
+          <label>Otros costos (ARS)<input type="number" min="0" step="0.01" value={fixed} onChange={(e) => setFixed(e.target.value)}/></label>
+          <label>Margen objetivo (%)<input type="number" min="0" max="95" step="0.1" value={target} onChange={(e) => setTarget(e.target.value)}/></label>
+        </div>
         {categorySuggestions.length > 0 && <div className="ml-category-suggestions">{categorySuggestions.map((item) => <button key={item.categoryId} type="button" onClick={() => chooseCategory(item)}><strong>{item.categoryName}</strong><span>{item.domainName} · {item.categoryId}</span></button>)}</div>}
         {candidates.length ? <div className="ml-product-list">{candidates.map((item) => <article className="ml-product-card" key={item.id}>
           {item.images[0]?.url ? <img src={item.images[0].url} alt="" loading="lazy"/> : <div className="ml-product-placeholder">VD</div>}
