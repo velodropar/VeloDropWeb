@@ -1,2 +1,77 @@
-const categories = ['Tecnología', 'Hogar', 'Moda', 'Deportes', 'Belleza', 'Accesorios'];
-export default function HomePage() { return <main className="min-h-screen overflow-hidden bg-[#080b12] text-white"><div className="bg-[#b8ff5c] px-4 py-2 text-center text-xs font-bold tracking-wide text-[#10150b]">VELODROP · COMPRÁ MEJOR, DESCUBRÍ MÁS</div><header className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-6"><a href="/" className="text-2xl font-extrabold tracking-tight">velo<span className="text-[#b8ff5c]">drop.</span></a><nav className="hidden gap-7 text-sm text-slate-300 md:flex"><a href="#categorias">Categorías</a><a href="#destacados">Destacados</a></nav><a href="/carrito" className="rounded-full bg-[#b8ff5c] px-5 py-2.5 text-sm font-bold text-[#10150b]">Mi carrito</a></header><section className="mx-auto grid max-w-7xl items-center gap-12 px-6 pb-24 pt-14 md:grid-cols-2 md:pt-20"><div><div className="mb-6 inline-flex rounded-full border border-[#b8ff5c]/30 bg-[#b8ff5c]/10 px-4 py-2 text-xs font-semibold text-[#caff8a]">✦ EL MARKETPLACE QUE SE MUEVE CON VOS</div><h1 className="max-w-2xl text-5xl font-extrabold leading-[1.04] tracking-[-.055em] sm:text-7xl">Encontrá eso que <span className="text-[#b8ff5c]">estabas buscando.</span></h1><p className="mt-7 max-w-xl text-lg leading-8 text-slate-400">Tecnología, hogar y mucho más. Descubrí productos seleccionados en una experiencia de compra simple y segura.</p><div className="mt-9 flex flex-wrap gap-3"><a href="#destacados" className="rounded-full bg-[#b8ff5c] px-7 py-4 font-bold text-[#10150b]">Explorar productos ↗</a><a href="#categorias" className="rounded-full border border-white/15 px-7 py-4 font-semibold">Ver categorías</a></div></div><div className="relative flex min-h-[360px] items-center justify-center"><div className="absolute h-80 w-80 rounded-full bg-[#b8ff5c]/10 blur-[90px]"/><div className="relative flex h-72 w-72 rotate-[-8deg] items-center justify-center rounded-[3rem] border border-white/15 bg-gradient-to-br from-[#273344] via-[#141e2b] to-[#0c111a] shadow-2xl"><div className="text-center"><div className="mx-auto mb-5 flex h-28 w-28 items-center justify-center rounded-[2rem] bg-[#b8ff5c] text-6xl font-black text-[#10150b]">V</div><div className="text-3xl font-extrabold">VELODROP</div><div className="mt-2 text-xs tracking-[.35em] text-[#b8ff5c]">SHOP SMARTER</div></div></div></div></section><section id="categorias" className="mx-auto max-w-7xl px-6 py-16"><p className="text-xs font-bold uppercase tracking-[.25em] text-[#b8ff5c]">Explorá a tu manera</p><h2 className="mb-8 mt-3 text-3xl font-bold">Categorías para descubrir</h2><div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">{categories.map((category,index)=><a key={category} href={'/categoria/'+index} className="rounded-2xl border border-white/10 bg-[#101622] p-5 transition hover:-translate-y-1 hover:border-[#b8ff5c]/50"><span className="mb-5 block text-2xl text-[#b8ff5c]">{['⌘','⌂','◇','↗','✳','✦'][index]}</span><span className="font-semibold">{category}</span><span className="mt-2 block text-xs text-slate-500">Explorar →</span></a>)}</div></section><section id="destacados" className="mx-auto max-w-7xl px-6 py-16"><div className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#141e2b] to-[#0d121b] p-8 md:p-12"><p className="text-xs font-bold uppercase tracking-[.25em] text-[#b8ff5c]">Próximamente</p><h2 className="mt-4 max-w-2xl text-3xl font-bold">Un catálogo que se actualiza. Una experiencia que evoluciona.</h2><p className="mt-4 max-w-2xl leading-7 text-slate-400">Estamos preparando las conexiones con proveedores y el catálogo sincronizado para mostrar productos y disponibilidad real.</p></div></section><footer className="border-t border-white/10 px-6 py-10 text-center text-sm text-slate-500">© VeloDrop · Comprá con confianza.</footer></main>; }
+import HeroSceneLoader from '@/components/hero-scene-loader';
+
+type Product = {
+  id: string; name: string; slug: string; shortDescription: string | null;
+  price: string | number; compareAtPrice: string | number | null; currency: string;
+  stock: number; images: { url: string; alt: string | null }[];
+  category: { name: string; slug: string } | null;
+};
+type CatalogResponse = { items: Product[]; pagination?: { total: number } };
+
+const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
+
+async function getProducts(): Promise<Product[]> {
+  try {
+    const response = await fetch(`${apiBase}/catalog/products?limit=8`, { next: { revalidate: 60 } });
+    if (!response.ok) return [];
+    const data = await response.json() as CatalogResponse;
+    return data.items ?? [];
+  } catch {
+    return [];
+  }
+}
+
+const categories = [
+  { name: 'Tecnología', number: '01', note: 'Ideas que conectan' },
+  { name: 'Hogar', number: '02', note: 'Espacios con intención' },
+  { name: 'Moda', number: '03', note: 'Tu estilo, tus reglas' },
+  { name: 'Deportes', number: '04', note: 'En movimiento' },
+  { name: 'Belleza', number: '05', note: 'Detalles que inspiran' },
+  { name: 'Accesorios', number: '06', note: 'El toque final' },
+];
+const money = (value: string | number, currency: string) =>
+  new Intl.NumberFormat('es-AR', { style: 'currency', currency }).format(Number(value));
+
+export default async function HomePage() {
+  const products = await getProducts();
+  return (
+    <main className="site-shell">
+      <div className="announcement"><span>LANZAMIENTO</span> Una nueva experiencia de compra llegó. <a href="#destacados">Descubrila <span aria-hidden="true">↗</span></a></div>
+      <header className="site-header">
+        <a href="/" className="wordmark" aria-label="VeloDrop inicio">velo<span>drop</span><i>.</i></a>
+        <nav className="desktop-nav" aria-label="Navegación principal">
+          <a href="#categorias">Categorías</a><a href="#destacados">Colección</a><a href="#experiencia">Nuestra experiencia</a>
+        </nav>
+        <div className="header-actions"><a className="account-link" href="/ingresar">Ingresar</a><a className="cart-link" href="/carrito">Mi carrito <span>↗</span></a></div>
+      </header>
+
+      <section className="hero-section">
+        <div className="hero-copy">
+          <div className="eyebrow"><span className="eyebrow-dot" /> EL MARKETPLACE QUE VA CON VOS</div>
+          <h1>Descubrí.<br /><em>Elegí.</em> Viví mejor.</h1>
+          <p className="hero-description">Una selección pensada para vos. Encontrá tecnología, diseño y esos detalles que hacen la diferencia, en un solo lugar.</p>
+          <div className="hero-actions"><a className="button-primary" href="#destacados">Explorar tienda <span>↗</span></a><a className="text-link" href="#categorias">Conocé las categorías <span>↓</span></a></div>
+          <div className="hero-proof"><div className="proof-line" /><p>COMPRAR BIEN<br /><strong>SE SIENTE BIEN.</strong></p><span>01 / 03</span></div>
+        </div>
+        <div className="hero-visual"><div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" /><HeroSceneLoader /><div className="visual-caption"><span>01 — VELODROP OBJECT</span><span>DISEÑADO PARA DESCUBRIR</span></div></div>
+        <div className="hero-index">VD<span> / </span>001</div>
+      </section>
+
+      <section className="trust-strip" id="experiencia"><div><span className="trust-icon">✳</span><p><b>Compra simple</b><small>Todo claro, en cada paso.</small></p></div><div><span className="trust-icon">◇</span><p><b>Pagos confiables</b><small>Mercado Pago y transferencia.</small></p></div><div><span className="trust-icon">↗</span><p><b>Atención inteligente</b><small>Estamos para ayudarte.</small></p></div><div className="trust-note">BUENAS ELECCIONES.<br /><b>MEJORES EXPERIENCIAS.</b></div></section>
+
+      <section id="categorias" className="category-section section-wrap">
+        <div className="section-heading"><div><div className="eyebrow">EXPLORÁ A TU MANERA</div><h2>Un mundo de <em>posibilidades.</em></h2></div><p>Encontrá lo que necesitás.<br />Y también lo que no sabías.</p></div>
+        <div className="category-grid">{categories.map((category, index) => <a className="category-card" href="#destacados" key={category.number}><span className="category-number">{category.number} / 06</span><span className="category-symbol">{['⌘','⌂','◈','↗','✳','✧'][index]}</span><span className="category-name">{category.name}</span><span className="category-note">{category.note}</span><span className="category-arrow">↗</span></a>)}</div>
+      </section>
+
+      <section id="destacados" className="products-section">
+        <div className="section-wrap"><div className="section-heading"><div><div className="eyebrow">SELECCIÓN VELODROP</div><h2>Elegidos para <em>vos.</em></h2></div><span className="section-side-note">CALIDAD · DISEÑO · DESCUBRIMIENTO</span></div>
+          {products.length > 0 ? <div className="product-grid">{products.map((product, index) => <a className="product-card" key={product.id} href={`/producto/${product.slug}`}><div className="product-image">{product.images[0]?.url ? <img src={product.images[0].url} alt={product.images[0].alt ?? product.name} /> : <div className="product-placeholder">V<span>.</span></div>}<span className="product-index">0{index + 1}</span><span className="product-quick">Ver producto ↗</span></div><div className="product-info"><div><h3>{product.name}</h3><p>{product.category?.name ?? 'Selección VeloDrop'}</p></div><strong>{money(product.price, product.currency)}</strong></div></a>)}</div> : <div className="catalog-empty"><div className="empty-mark">V<span>.</span></div><div><div className="eyebrow">MUY PRONTO</div><h3>Estamos preparando algo bueno.</h3><p>Los productos van a aparecer acá automáticamente cuando el catálogo esté conectado.</p></div></div>}
+        </div>
+      </section>
+
+      <section className="closing-section section-wrap"><div className="closing-card"><div className="eyebrow">TU PRÓXIMO DESCUBRIMIENTO EMPIEZA ACÁ</div><h2>Menos vueltas.<br /><em>Más cosas buenas.</em></h2><a className="button-primary" href="#destacados">Entrar a VeloDrop <span>↗</span></a><div className="closing-watermark">V.</div></div></section>
+      <footer className="site-footer"><a href="/" className="wordmark">velo<span>drop</span><i>.</i></a><p>Descubrí algo mejor.</p><span>© {new Date().getFullYear()} VELODROP</span></footer>
+    </main>
+  );
+}
