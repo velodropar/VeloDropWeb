@@ -22,8 +22,8 @@ async function authorize() {
 
 function isAllowed(method: string, path: string[]) {
   const joined = path.join('/');
-  if (method === 'GET') return ['candidates', 'listings', 'supplier-fulfillments', 'analytics', 'agent/insights'].includes(joined) || joined === 'categories/suggest';
-  if (method === 'POST') return ['sync-stock', 'import-existing'].includes(joined) || /^products\/[A-Za-z0-9_-]+\/(publish|profitability)$/.test(joined);
+  if (method === 'GET') return ['candidates', 'listings', 'supplier-fulfillments', 'analytics', 'agent/insights', 'questions', 'claims'].includes(joined) || joined === 'categories/suggest';
+  if (method === 'POST') return ['sync-stock', 'import-existing'].includes(joined) || /^products\/[A-Za-z0-9_-]+\/(publish|profitability)$/.test(joined) || /^questions\/\d+\/answer$/.test(joined);
   if (method === 'PATCH') return /^supplier-fulfillments\/[A-Za-z0-9_-]+$/.test(joined);
   return false;
 }
